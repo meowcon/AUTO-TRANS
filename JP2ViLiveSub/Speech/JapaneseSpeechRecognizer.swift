@@ -75,16 +75,20 @@ final class JapaneseSpeechRecognizer: @unchecked Sendable {
             return false
         }
 
-        stateLock.lock()
-        self.speechRecognizer = recognizer
-        self.preferOnDevice = preferOnDevice
-        self.isRunning = true
-        self.lastAudioActivityAt = Date()
-        stateLock.unlock()
+        configureStartingState(recognizer: recognizer, preferOnDevice: preferOnDevice)
 
         startNewRecognitionSession(notifyRotation: false)
         startRotationWatchdog()
         return true
+    }
+
+    private func configureStartingState(recognizer: SFSpeechRecognizer, preferOnDevice: Bool) {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        self.speechRecognizer = recognizer
+        self.preferOnDevice = preferOnDevice
+        self.isRunning = true
+        self.lastAudioActivityAt = Date()
     }
 
     func updatePreferOnDevice(_ prefer: Bool) {

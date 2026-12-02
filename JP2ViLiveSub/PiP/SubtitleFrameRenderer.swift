@@ -18,6 +18,7 @@ struct SubtitleRenderState: Equatable {
     var audioLevel: Float
     var engineBadge: String
 
+    @MainActor
     static func initial(settings: AppSettings) -> SubtitleRenderState {
         SubtitleRenderState(
             vietnameseText: "JP2Vi Sub sẵn sàng — Hãy phát video tiếng Nhật",
@@ -93,7 +94,7 @@ final class SubtitleFrameRenderer {
             return nil
         }
 
-        let nowPTS = CMClockGetTime(CMClockGetHostTimeBase())
+        let nowPTS = CMClockGetTime(CMClockGetHostTimeClock())
         var timing = CMSampleTimingInfo(
             duration: .invalid,
             presentationTimeStamp: nowPTS,

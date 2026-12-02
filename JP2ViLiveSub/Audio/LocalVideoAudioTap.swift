@@ -77,6 +77,7 @@ final class LocalVideoAudioTap {
         }
     }
 
+    @MainActor
     @discardableResult
     static func attach(
         to playerItem: AVPlayerItem,
@@ -119,9 +120,7 @@ final class LocalVideoAudioTap {
         let audioMix = AVMutableAudioMix()
         audioMix.inputParameters = [inputParams]
 
-        await MainActor.run {
-            playerItem.audioMix = audioMix
-        }
+        playerItem.audioMix = audioMix
         return true
     }
 }

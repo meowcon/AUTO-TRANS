@@ -128,7 +128,8 @@ def check_yaml_files() -> None:
         "CODE_SIGNING_ALLOWED=NO",
         "PlugIns/JP2ViBroadcastExtension.appex",
         "actions/upload-artifact@v4",
-        "github.event_name != 'workflow_dispatch'",
+        "inputs.run_tests == true",
+        "macos-15-intel",
     ]:
         if snippet not in wf:
             raise VerificationFailure(f"build-ipa.yml missing required entry: {snippet}")
