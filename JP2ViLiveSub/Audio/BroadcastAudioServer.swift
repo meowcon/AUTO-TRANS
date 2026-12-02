@@ -254,7 +254,7 @@ final class BroadcastAudioServer {
         pcmBuffer.frameLength = frameCount
 
         if let dst = pcmBuffer.int16ChannelData?[0] {
-            data.withUnsafeBytes { raw in
+            data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
                 if let base = raw.baseAddress {
                     memcpy(dst, base, Int(frameCount) * 2)
                 }

@@ -169,7 +169,7 @@ final class BroadcastAudioClient {
         var totalSent = 0
         let totalCount = data.count
 
-        let success = data.withUnsafeBytes { rawBuffer -> Bool in
+        let success = data.withUnsafeBytes { (rawBuffer: UnsafeRawBufferPointer) -> Bool in
             guard let basePtr = rawBuffer.baseAddress else { return false }
             while totalSent < totalCount {
                 let ptr = basePtr.advanced(by: totalSent)

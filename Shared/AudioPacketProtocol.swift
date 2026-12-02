@@ -320,8 +320,8 @@ public enum PCMConverter {
         var out = Data(count: frameCount * 2)
         var sumSquares: Double = 0
 
-        data.withUnsafeBytes { rawIn in
-            out.withUnsafeMutableBytes { rawOut in
+        data.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) in
+            out.withUnsafeMutableBytes { (rawOut: UnsafeMutableRawBufferPointer) in
                 for frame in 0..<frameCount {
                     var acc: Int32 = 0
                     let base = frame * ch
@@ -358,7 +358,7 @@ public enum PCMConverter {
         var accum = [Int32](repeating: 0, count: frameCount)
 
         for chData in channelDatas {
-            chData.withUnsafeBytes { rawIn in
+            chData.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) in
                 for frame in 0..<frameCount {
                     let byteIdx = frame * 2
                     let b0 = UInt16(rawIn[byteIdx])
@@ -371,7 +371,7 @@ public enum PCMConverter {
 
         var out = Data(count: frameCount * 2)
         var sumSquares: Double = 0
-        out.withUnsafeMutableBytes { rawOut in
+        out.withUnsafeMutableBytes { (rawOut: UnsafeMutableRawBufferPointer) in
             for frame in 0..<frameCount {
                 let averaged = Int16(clamping: accum[frame] / chCount)
                 let norm = Double(averaged) / 32768.0
@@ -399,8 +399,8 @@ public enum PCMConverter {
         var out = Data(count: frameCount * 2)
         var sumSquares: Double = 0
 
-        data.withUnsafeBytes { rawIn in
-            out.withUnsafeMutableBytes { rawOut in
+        data.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) in
+            out.withUnsafeMutableBytes { (rawOut: UnsafeMutableRawBufferPointer) in
                 for frame in 0..<frameCount {
                     var acc: Float = 0
                     let base = frame * ch
@@ -442,7 +442,7 @@ public enum PCMConverter {
         var accum = [Float](repeating: 0, count: frameCount)
 
         for chData in channelDatas {
-            chData.withUnsafeBytes { rawIn in
+            chData.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) in
                 for frame in 0..<frameCount {
                     let byteIdx = frame * 4
                     let b0 = UInt32(rawIn[byteIdx])
@@ -460,7 +460,7 @@ public enum PCMConverter {
 
         var out = Data(count: frameCount * 2)
         var sumSquares: Double = 0
-        out.withUnsafeMutableBytes { rawOut in
+        out.withUnsafeMutableBytes { (rawOut: UnsafeMutableRawBufferPointer) in
             for frame in 0..<frameCount {
                 let avg = max(-1.0, min(1.0, accum[frame] / chCount))
                 sumSquares += Double(avg) * Double(avg)
