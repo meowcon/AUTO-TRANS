@@ -1,0 +1,108 @@
+name: JP2ViLiveSub
+
+options:
+  bundleIdPrefix: com.jp2vi
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SUPPORTS_MACCATALYST: NO
+
+targets:
+  JP2ViLiveSub:
+    type: application
+    platform: iOS
+    sources:
+      - path: JP2ViLiveSub
+      - path: Shared
+    dependencies:
+      - target: JP2ViBroadcastExtension
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jp2vi.livesub
+        PRODUCT_NAME: JP2ViLiveSub
+        INFOPLIST_FILE: JP2ViLiveSub/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    entitlements:
+      path: JP2ViLiveSub/JP2ViLiveSub.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.jp2vi.livesub
+
+  JP2ViBroadcastExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: JP2ViBroadcastExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jp2vi.livesub.BroadcastExtension
+        PRODUCT_NAME: JP2ViBroadcastExtension
+        PRODUCT_MODULE_NAME: JP2ViBroadcastExtension
+        INFOPLIST_FILE: JP2ViBroadcastExtension/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: JP2ViBroadcastExtension/JP2ViBroadcastExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.jp2vi.livesub
+
+  JP2ViLiveSubLite:
+    type: application
+    platform: iOS
+    sources:
+      - path: JP2ViLiveSub
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jp2vi.livesub.lite
+        PRODUCT_NAME: JP2ViLiveSubLite
+        INFOPLIST_FILE: JP2ViLiveSub/Info.plist
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LITE_NO_EXTENSION"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  JP2ViLiveSubTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: JP2ViLiveSubTests
+    dependencies:
+      - target: JP2ViLiveSub
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jp2vi.livesub.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/JP2ViLiveSub.app/JP2ViLiveSub"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  JP2ViLiveSub:
+    build:
+      targets:
+        JP2ViLiveSub: all
+        JP2ViBroadcastExtension: all
+        JP2ViLiveSubTests: [test]
+    test:
+      targets:
+        - name: JP2ViLiveSubTests
+  JP2ViLiveSubLite:
+    build:
+      targets:
+        JP2ViLiveSubLite: all

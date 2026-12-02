@@ -1,0 +1,160 @@
+name: Build Unsigned iOS IPA (JP2ViLiveSub)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS Runner Image"
+        required: false
+        default: "macos-26"
+        type: choice
+        options:
+          - macos-26
+          - macos-15
+      run_tests:
+        description: "Run XCTest unit tests on iOS Simulator"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build JP2ViLiveSub IPA / TIPA / Lite IPA
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Xcode & Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Assets & Xcode Project
+        run: |
+          python3 scripts/generate_assets.py
+          xcodegen generate
+
+      - name: Run Unit Tests on iOS Simulator
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
+        run: |
+          SIM_UDID=$(python3 -c '
+          import json, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          for runtime, devs in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" in runtime:
+                  for d in devs:
+                      if "iPhone" in d.get("name", "") and d.get("isAvailable"):
+                          print(d["udid"])
+                          raise SystemExit(0)
+          ')
+          echo "Using Simulator UDID: $SIM_UDID"
+          if [ -n "$SIM_UDID" ]; then
+            xcodebuild test \
+              -project JP2ViLiveSub.xcodeproj \
+              -scheme JP2ViLiveSub \
+              -destination "platform=iOS Simulator,id=$SIM_UDID" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO
+          else
+            echo "No iPhone simulator found; skipping test run."
+          fi
+
+      - name: Build Full App (JP2ViLiveSub + BroadcastExtension)
+        run: |
+          xcodebuild build \
+            -project JP2ViLiveSub.xcodeproj \
+            -scheme JP2ViLiveSub \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/FullDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Full .ipa and .tipa
+        run: |
+          mkdir -p dist
+          rm -rf build/PayloadFull
+          mkdir -p build/PayloadFull/Payload
+
+          APP_PATH="build/FullDerivedData/Build/Products/Release-iphoneos/JP2ViLiveSub.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Error: JP2ViLiveSub.app not found at $APP_PATH"
+            exit 1
+          fi
+
+          if [ ! -d "$APP_PATH/PlugIns/JP2ViBroadcastExtension.appex" ]; then
+            echo "Error: Embedded JP2ViBroadcastExtension.appex missing inside PlugIns!"
+            ls -la "$APP_PATH"
+            exit 1
+          fi
+
+          cp -R "$APP_PATH" build/PayloadFull/Payload/
+          (cd build/PayloadFull && zip -qry ../../dist/JP2ViLiveSub.ipa Payload)
+          cp dist/JP2ViLiveSub.ipa dist/JP2ViLiveSub.tipa
+          ls -lh dist/JP2ViLiveSub.ipa dist/JP2ViLiveSub.tipa
+
+      - name: Build Lite App (JP2ViLiveSubLite - Single App ID)
+        run: |
+          xcodebuild build \
+            -project JP2ViLiveSub.xcodeproj \
+            -scheme JP2ViLiveSubLite \
+            -sdk iphoneos \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/LiteDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Lite .ipa
+        run: |
+          rm -rf build/PayloadLite
+          mkdir -p build/PayloadLite/Payload
+
+          LITE_APP_PATH="build/LiteDerivedData/Build/Products/Release-iphoneos/JP2ViLiveSubLite.app"
+          if [ ! -d "$LITE_APP_PATH" ]; then
+            echo "Error: JP2ViLiveSubLite.app not found at $LITE_APP_PATH"
+            exit 1
+          fi
+
+          cp -R "$LITE_APP_PATH" build/PayloadLite/Payload/
+          (cd build/PayloadLite && zip -qry ../../dist/JP2ViLiveSub-Lite.ipa Payload)
+          ls -lh dist/JP2ViLiveSub-Lite.ipa
+
+      - name: Upload IPA & TIPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: JP2ViLiveSub-iOS-Builds
+          path: |
+            dist/JP2ViLiveSub.ipa
+            dist/JP2ViLiveSub.tipa
+            dist/JP2ViLiveSub-Lite.ipa
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/JP2ViLiveSub.ipa
+            dist/JP2ViLiveSub.tipa
+            dist/JP2ViLiveSub-Lite.ipa
